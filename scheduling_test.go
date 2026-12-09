@@ -31,10 +31,10 @@ func TestQueueResizePauseAndDrain(t *testing.T) {
 	started := make(chan int, total)
 	completed := make(chan struct{}, total)
 	release := make(chan struct{})
-	var releaseOnce sync.Once
+	releaseAll := sync.OnceFunc(func() { close(release) })
 	q := NewPool(2, WithLogger(NewEmptyLogger()), WithAfterFn(func() { completed <- struct{}{} }))
 	t.Cleanup(func() {
-		releaseOnce.Do(func() { close(release) })
+		releaseAll()
 		q.UpdateWorkerCount(2)
 		q.Release()
 	})
@@ -81,7 +81,7 @@ func TestQueueResizePauseAndDrain(t *testing.T) {
 	q.UpdateWorkerCount(2)
 	receiveStarted(2)
 	require.EqualValues(t, 2, q.BusyWorkers())
-	releaseOnce.Do(func() { close(release) })
+	releaseAll()
 	q.Release()
 	receiveStarted(total - len(seen))
 	require.Len(t, seen, total)
@@ -164,13 +164,13 @@ func TestAfterFnCanWaitForNextTask(t *testing.T) {
 func TestReleaseWaitsForAfterFn(t *testing.T) {
 	entered := make(chan struct{})
 	unblock := make(chan struct{})
-	var once sync.Once
+	unblockOnce := sync.OnceFunc(func() { close(unblock) })
 	q := NewPool(1, WithLogger(NewEmptyLogger()), WithAfterFn(func() {
 		close(entered)
 		<-unblock
 	}))
 	t.Cleanup(func() {
-		once.Do(func() { close(unblock) })
+		unblockOnce()
 		q.Release()
 	})
 	require.NoError(t, q.QueueTask(func(context.Context) error { return nil }))
@@ -185,7 +185,7 @@ func TestReleaseWaitsForAfterFn(t *testing.T) {
 		t.Fatal("Release returned before afterFn finished")
 	case <-time.After(20 * time.Millisecond):
 	}
-	once.Do(func() { close(unblock) })
+	unblockOnce()
 	receiveWithin(t, released)
 }
 

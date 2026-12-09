@@ -83,7 +83,7 @@ func ExampleNewPool_queueTaskTimeout() {
 	}
 
 	// wait until all tasks done
-	for i := 0; i < taskN-1; i++ {
+	for range taskN - 1 {
 		fmt.Println("index:", <-rets)
 	}
 	close(resps)
