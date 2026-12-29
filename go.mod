@@ -3,7 +3,7 @@ module github.com/golang-queue/queue
 go 1.26.10
 
 require (
-	github.com/appleboy/com v1.2.2
+	github.com/appleboy/com v1.2.3
 	github.com/jpillora/backoff v1.1.0
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/goleak v1.3.0
